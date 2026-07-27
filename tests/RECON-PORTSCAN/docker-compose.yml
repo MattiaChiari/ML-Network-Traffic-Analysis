@@ -1,0 +1,33 @@
+services:
+  victim:
+    build:
+      context: ./victim
+    container_name: portscan_victim
+    cap_add:
+      - NET_ADMIN       
+      - NET_RAW
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - ml_network
+
+  sender:
+    build:
+      context: ./sender
+    container_name: portscan_sender
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - ml_network
+    profiles:
+      - manual 
+    
+networks:
+  ml_network:
+    external: true
+    name: aimodels-automation_ml_network
