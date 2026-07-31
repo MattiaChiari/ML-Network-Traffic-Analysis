@@ -5,6 +5,7 @@ import subprocess
 import json
 import os
 from flask import Flask, jsonify, request
+from collections import deque
 
 app = Flask(__name__)
 baseline_rate = 0
@@ -12,6 +13,11 @@ TRAFFIC_THRESHOLD = 500
 MAX_WAIT_SECONDS = 30  # tempo massimo di attesa prima di considerare la mitigazione fallita
 LOG_FILE = "/app/logs/ddos_pshack_test.json"
 iptables_active = False
+traffic_log = [] 
+is_collecting = False
+SAMPLES_AFTER_T3 = 10
+TRAFFIC_LOG_FILE = "/app/logs/ddos_traffic_samples.json"
+pre_buffer = deque(maxlen=5) #mantiene gli ultimi 5 campioni di traffico di rete(per grafico)
 
 #calcolo la media dei dati ricevuti in fase si "riposo" del container facendo la media tra due valori, uno due secondi dopo l'altro
 def measure_baseline():
@@ -26,6 +32,9 @@ def measure_baseline():
 def traffic_monitor():
     while True:
         rate = get_current_rate()
+        pre_buffer.append(round(rate)) 
+        if is_collecting:                                    
+            traffic_log.append(round(rate)) 
         print(f"Traffico in ingresso: {rate} byte", flush=True)
 
 def get_current_rate():
@@ -53,10 +62,10 @@ def get_iptables_accepted_bytes():
             except:
                 return 0
     return 0
-    
 
 #Funzione per la mitigaizone del traffico
-def mitigate(data):
+def mitigate(data,alert_time):
+    global is_collecting
     
     subprocess.run([                                                        #Accetta massimo 10 pkt al secondo....
         "iptables", "-I", "INPUT", "1",
@@ -95,7 +104,41 @@ def mitigate(data):
             return
         time.sleep(1)
     
-    saveOnLog(data, t3)
+    is_collecting = False
+    
+    t3_ms = (t3 - alert_time) * 1000
+    is_collecting = False    # ferma il monitor
+
+    t3_ms = (t3 - alert_time) * 1000
+
+    # 5 campioni post-mitigazione
+    for _ in range(5):
+        time.sleep(0.5)
+        rate = get_current_rate()
+        traffic_log.append(round(rate))
+
+    # salvataggio
+    if os.path.exists(TRAFFIC_LOG_FILE):
+        with open(TRAFFIC_LOG_FILE, "r") as f:
+            try:
+                all_entries = json.load(f)
+            except json.JSONDecodeError:
+                all_entries = []
+    else:
+        all_entries = []
+
+    all_entries.append({
+        "attack_id": data.get("attack_id"),
+        "t3_index": 5,        # i primi 5 sono pre-attacco, dal 6° inizia la mitigazione
+        "t3_ms": round(t3_ms),
+        "samples": traffic_log
+    })
+
+    with open(TRAFFIC_LOG_FILE, "w") as f:
+        json.dump(all_entries, f, indent=2)
+    print("Traffic samples salvati", flush=True)
+    
+    #saveOnLog(data, t3)
     
 #Funzione salvataggio su log
 def saveOnLog(data,t3):
@@ -127,9 +170,13 @@ def status():
 
 @app.route('/alert', methods=['POST'])
 def alert():
+    global is_collecting, traffic_log
     data = request.get_json()
+    traffic_log = list(pre_buffer)
+    is_collecting = True
+    alert_time = time.time()
     print(f"Alert ricevuto per attacco: {data.get('attack_id')}", flush=True)
-    threading.Thread(target=mitigate, args=(data,), daemon=True).start()
+    threading.Thread(target=mitigate, args=(data,alert_time), daemon=True).start()
     return jsonify({"status": "Alert ricevuto, mitigazione in corso"})
 
 if __name__ == '__main__':

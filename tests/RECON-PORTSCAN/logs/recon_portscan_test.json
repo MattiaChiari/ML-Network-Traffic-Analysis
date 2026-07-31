@@ -538,5 +538,113 @@
         "T2": 1785011046.005,
         "T3": 1785011047.0298629,
         "successo": true
+    },
+    {
+        "attack_id": "2dd0efeb-56df-48d9-ad04-e555d50f6744",
+        "attacco": null,
+        "T0": 1785488237.520493,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "b49baa6a-6cc3-4aeb-b528-22fa43d1d9e3",
+        "attacco": null,
+        "T0": 1785488338.2301974,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "16e4be03-7a88-4400-8661-d0305fb14abe",
+        "attacco": null,
+        "T0": 1785488376.1110902,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "e91142a1-2a13-4a37-bd1d-18b7fb376acf",
+        "attacco": null,
+        "T0": 1785488406.1776056,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "b57a85f5-f6fd-490b-bfc9-5d670b5fb409",
+        "attacco": null,
+        "T0": 1785488464.086805,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "8001b092-e602-4bbe-b17b-3c04d477c8f4",
+        "attacco": null,
+        "T0": 1785488520.1165397,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "e18b2a0e-0443-487c-93c6-594c941a3eb0",
+        "attacco": null,
+        "T0": 1785488574.8925817,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "2b20b925-d780-446d-bf65-caa24a31e779",
+        "attacco": null,
+        "T0": 1785488599.279474,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "6f02a3fd-6ff2-4c55-8577-c9252507c0cd",
+        "attacco": null,
+        "T0": 1785488623.9976428,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "40d4b9f1-5076-471f-af4d-42c30e21daf7",
+        "attacco": null,
+        "T0": 1785488648.078519,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "bdb1d8c4-9b05-471d-a3c7-116f0ff04623",
+        "attacco": null,
+        "T0": 1785488673.5508053,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
+    },
+    {
+        "attack_id": "6baf34f4-9c28-406d-b407-91011ce0b482",
+        "attacco": null,
+        "T0": 1785488702.8088796,
+        "T1": null,
+        "T2": null,
+        "T3": null,
+        "successo": false
     }
 ]

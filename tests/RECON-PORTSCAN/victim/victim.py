@@ -5,12 +5,17 @@ import subprocess
 import json
 import os
 from flask import Flask, jsonify, request
+from collections import deque
 
 app = Flask(__name__)
 baseline_syn_rate = 0
 LOG_FILE = "/app/logs/recon_portscan_test.json"
 MAX_WAIT_SECONDS = 60
 mitigation_active = False
+traffic_log = []
+is_collecting = False
+TRAFFIC_LOG_FILE = "/app/logs/recon_traffic_samples.json"
+pre_buffer = deque(maxlen=5)
 
 def measure_baseline():
     global baseline_syn_rate
@@ -67,10 +72,14 @@ def get_syn_rate():
 def traffic_monitor():
     while True:
         rate = get_syn_rate()
+        pre_buffer.append(round(rate))      
+        if is_collecting:                   
+            traffic_log.append(round(rate))
         print(f"Pacchetti SYN in ingresso: {rate}", flush=True)
 
-def mitigate(data):
+def mitigate(data,alert_time):
     global mitigation_active
+    global is_collecting
     attacker_ip = data.get("attacker_ip")
 
     if not attacker_ip:
@@ -110,12 +119,42 @@ def mitigate(data):
         if syn_rate <= baseline_syn_rate:
             t3 = time.time()
             print(f"Quarantena confermata attiva — T3: {t3}", flush=True)
-            saveOnLog(data, t3)
+            #saveOnLog(data, t3)
             break
         
         if time.time() - start_wait > MAX_WAIT_SECONDS:
             print("TIMEOUT mitigazione", flush=True)
             break
+    
+    is_collecting = False
+
+    t3_ms = (t3 - alert_time) * 1000
+
+    for _ in range(5):
+        rate = get_syn_rate()
+        traffic_log.append(round(rate))
+
+    if os.path.exists(TRAFFIC_LOG_FILE):
+        with open(TRAFFIC_LOG_FILE, "r") as f:
+            try:
+                all_entries = json.load(f)
+            except json.JSONDecodeError:
+                all_entries = []
+    else:
+        all_entries = []
+
+    all_entries.append({
+        "attack_id": data.get("attack_id"),
+        "t3_index": 5,
+        "t3_ms": round(t3_ms),
+        "samples": traffic_log
+    })
+
+    with open(TRAFFIC_LOG_FILE, "w") as f:
+        json.dump(all_entries, f, indent=2)
+    print("Traffic samples salvati", flush=True)
+
+        
 
 def saveOnLog(data, t3):
     if os.path.exists(LOG_FILE):
@@ -146,9 +185,13 @@ def status():
 
 @app.route('/alert', methods=['POST'])
 def alert():
+    global is_collecting, traffic_log
     data = request.get_json()
+    traffic_log = list(pre_buffer)   
+    is_collecting = True             
+    alert_time = time.time()         
     print(f"Alert ricevuto — attack_id: {data.get('attack_id')} da IP: {data.get('attacker_ip')}", flush=True)
-    threading.Thread(target=mitigate, args=(data,), daemon=True).start()
+    threading.Thread(target=mitigate, args=(data, alert_time), daemon=True).start()  
     return jsonify({"status": "Alert ricevuto, quarantena in corso"})
 
 if __name__ == '__main__':
